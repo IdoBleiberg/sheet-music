@@ -8,7 +8,9 @@ const base = process.env.BASE ?? "/";
 export default defineConfig({
   base,
   test: { environment: "jsdom" },
-  optimizeDeps: { include: ["pdfjs-dist", "opensheetmusicdisplay", "tone", "idb"] },
+  // iPads that can't update past iPadOS 15/16 still run Safari 15/16: don't emit newer syntax
+  build: { target: ["safari15", "es2020"] },
+  optimizeDeps: { include: ["pdfjs-dist/legacy/build/pdf.mjs", "opensheetmusicdisplay", "tone", "idb"] },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",

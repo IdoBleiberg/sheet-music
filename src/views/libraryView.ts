@@ -1,4 +1,4 @@
-import { ACCEPT, importFiles, type ImportResult } from "../library/import";
+import { ACCEPT, importFiles, isAppleMobile, type ImportResult } from "../library/import";
 import { deleteScore, listScores, updateScore, type ScoreSummary } from "../library/store";
 import { actionSheet, h, toast } from "./dom";
 import { themeButton } from "./theme";
@@ -12,7 +12,8 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
   let scores: ScoreSummary[] = [];
   let query = "";
 
-  const fileInput = h("input", { type: "file", multiple: true, accept: ACCEPT, hidden: true });
+  const fileInput = h("input", { type: "file", multiple: true, hidden: true });
+  if (!isAppleMobile()) fileInput.accept = ACCEPT;
   const search = h("input", { type: "search", placeholder: "Search", className: "search", autocapitalize: "off" });
   const grid = h("div", { className: "grid" });
   const empty = h(

@@ -14,8 +14,12 @@ let volumeLevel = 0.8;
  * iOS only lets a page make sound after the user has touched it.
  */
 export async function getPiano(): Promise<Tone.Sampler> {
-  await Tone.start();
+  if (!("AudioContext" in window) && !("webkitAudioContext" in window)) {
+    throw new Error("this browser can't play audio");
+  }
+  // set "playback" before the audio starts, or iOS keeps it muted by the silent switch
   setAudioSessionToPlayback();
+  await Tone.start();
   pianoPromise ??= new Promise<Tone.Sampler>((resolve, reject) => {
     volumeNode = new Tone.Volume(0).toDestination();
     setVolume(volumeLevel);

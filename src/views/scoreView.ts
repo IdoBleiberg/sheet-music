@@ -1,7 +1,7 @@
 import { setVolume } from "../audio/instruments";
 import { Player, type PlayerState } from "../audio/player";
 import { getScore, updateScore, type ScoreRecord } from "../library/store";
-import { PdfView } from "../pdf/pdfView";
+import type { PdfView } from "../pdf/pdfView";
 import { ScoreRenderer } from "../score/render";
 import { firstStepOfMeasure } from "../score/timeline";
 import { h, toast } from "./dom";
@@ -92,8 +92,15 @@ export function scoreView(id: string, goBack: () => void): ScoreView {
     pdfRoot.hidden = mode !== "pdf";
     zoomGroup.hidden = mode !== "score";
     if (mode === "pdf" && record?.pdf && !pdfLoaded) {
-      pdf = new PdfView(pdfRoot);
-      pdfLoaded = pdf.load(record.pdf).catch((err) => toast(`Couldn't open the PDF: ${err.message}`));
+      const file = record.pdf;
+      // pdf.js is big: fetch it the first time a PDF is opened, not when the app starts
+      pdfLoaded = import("../pdf/pdfView")
+        .then(({ PdfView }) => {
+          if (disposed) return;
+          pdf = new PdfView(pdfRoot);
+          return pdf.load(file);
+        })
+        .catch((err) => toast(`Couldn't open the PDF: ${err.message}`));
     }
   }
 
@@ -110,6 +117,7 @@ export function scoreView(id: string, goBack: () => void): ScoreView {
       if (player.state === "playing") player.pause();
       else await player.play();
     } catch (err) {
+      console.error(err);
       toast(`Couldn't start the sound: ${(err as Error).message}`);
     }
   }

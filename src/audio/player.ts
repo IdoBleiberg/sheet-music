@@ -17,6 +17,8 @@ export class Player {
   /** Where playback (re)starts: set by tapping a measure, kept on pause. */
   private startStep = 0;
   private tempo = 1;
+  /** Notes are queued on the transport (cleared by halt). */
+  private scheduled = false;
 
   constructor(private readonly score: ScoreRenderer) {}
 
@@ -78,6 +80,7 @@ export class Player {
   }
 
   private schedule(piano: Tone.Sampler, fromStep: number): void {
+    this.scheduled = true;
     const transport = Tone.getTransport();
     const draw = Tone.getDraw();
     const { steps, events, duration } = this.score.timeline;
@@ -109,6 +112,9 @@ export class Player {
   }
 
   private halt(): void {
+    // nothing to stop if it never played (and don't start up the audio system just to stop it)
+    if (!this.scheduled) return;
+    this.scheduled = false;
     const transport = Tone.getTransport();
     transport.stop();
     transport.cancel(0);

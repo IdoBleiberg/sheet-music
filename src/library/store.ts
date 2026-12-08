@@ -23,8 +23,32 @@ export type ScoreSummary = Pick<ScoreRecord, "id" | "title" | "addedAt" | "opene
   hasPdf: boolean;
 };
 
+/**
+ * How a file is kept in IndexedDB. Safari (iPad, iPhone) often refuses to store Blob/File
+ * objects ("Error preparing Blob/File data to be stored"), so files are kept as plain bytes.
+ * Records saved as Blobs by other browsers are still read.
+ */
+type StoredFile = { data: ArrayBuffer; type: string } | Blob;
+type StoredRecord = Omit<ScoreRecord, "music" | "pdf"> & { music?: StoredFile; pdf?: StoredFile };
+
 interface Schema extends DBSchema {
-  scores: { key: string; value: ScoreRecord };
+  scores: { key: string; value: StoredRecord };
+}
+
+async function toStored(record: Partial<ScoreRecord>): Promise<Partial<StoredRecord>> {
+  const out: Partial<StoredRecord> = { ...record };
+  for (const field of ["music", "pdf"] as const) {
+    const blob = record[field];
+    if (blob) out[field] = { data: await blob.arrayBuffer(), type: blob.type };
+  }
+  return out;
+}
+
+function fromStored(record: StoredRecord): ScoreRecord {
+  const { music, pdf, ...rest } = record;
+  const toBlob = (file?: StoredFile) =>
+    !file || file instanceof Blob ? file : new Blob([file.data], { type: file.type });
+  return { ...rest, music: toBlob(music), pdf: toBlob(pdf) };
 }
 
 let dbPromise: Promise<IDBPDatabase<Schema>> | undefined;
@@ -64,18 +88,22 @@ export async function listScores(): Promise<ScoreSummary[]> {
 }
 
 export async function allRecords(): Promise<ScoreRecord[]> {
-  return (await db()).getAll("scores");
+  return (await (await db()).getAll("scores")).map(fromStored);
 }
 
 export async function getScore(id: string): Promise<ScoreRecord | undefined> {
-  return (await db()).get("scores", id);
+  const record = await (await db()).get("scores", id);
+  return record && fromStored(record);
 }
 
 export async function putScore(record: ScoreRecord): Promise<void> {
-  await (await db()).put("scores", record);
+  const stored = (await toStored(record)) as StoredRecord;
+  await (await db()).put("scores", stored);
 }
 
-export async function updateScore(id: string, patch: Partial<Omit<ScoreRecord, "id">>): Promise<void> {
+export async function updateScore(id: string, update: Partial<Omit<ScoreRecord, "id">>): Promise<void> {
+  // read any files first: awaiting anything but the database inside a transaction ends it
+  const patch = await toStored(update);
   const database = await db();
   const tx = database.transaction("scores", "readwrite");
   const current = await tx.store.get(id);

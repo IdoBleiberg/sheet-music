@@ -2,7 +2,15 @@ import { allRecords, putScore, type ScoreRecord } from "./store";
 
 export type FileKind = "music" | "pdf";
 
+/**
+ * File types for the picker. Only used off iOS: iPadOS greys out any file whose type it
+ * doesn't know (such as .mxl), so there the picker allows every file and import filters by name.
+ */
 export const ACCEPT = ".pdf,.mxl,.musicxml,.xml,application/pdf,application/vnd.recordare.musicxml,application/vnd.recordare.musicxml+xml";
+
+/** iPhone, iPad, and iPadOS (which reports itself as a Mac but has a touch screen). */
+export const isAppleMobile = () =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 export function fileKind(name: string): FileKind | undefined {
   const lower = name.toLowerCase();
