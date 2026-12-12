@@ -8,3 +8,7 @@ converted/
 *.musicxml
 !src/**/__fixtures__/*.musicxml
 *.omr
+
+# library password and the log of the hourly sync: never upload
+library.key
+sync.log

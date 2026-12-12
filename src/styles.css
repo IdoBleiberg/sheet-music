@@ -230,6 +230,29 @@ button.icon {
   color: #111;
   font-size: 18px;
 }
+.sync-status {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.sync-form {
+  max-width: 460px;
+  margin: 10vh auto 24px;
+  text-align: center;
+}
+.sync-form .group {
+  justify-content: center;
+}
+.sync-form .search {
+  width: min(260px, 60vw);
+  font-size: 17px; /* 16px or more stops iOS zooming into the field */
+}
+.sync-hint {
+  color: var(--muted);
+  line-height: 1.5;
+}
 .empty {
   max-width: 460px;
   margin: 12vh auto 0;

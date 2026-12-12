@@ -1,5 +1,6 @@
 import { ACCEPT, importFiles, isAppleMobile, type ImportResult } from "../library/import";
 import { deleteScore, listScores, updateScore, type ScoreSummary } from "../library/store";
+import { setPassword, syncLibrary } from "../library/sync";
 import { actionSheet, h, toast } from "./dom";
 import { themeButton } from "./theme";
 
@@ -23,11 +24,61 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
     h(
       "p",
       {},
-      "Tap ",
+      'Songs you add on your computer show up here by themselves (run "Update iPad music" there). You can also tap ',
       h("b", {}, "Import"),
-      " and choose your converted .mxl files and their PDFs (for example from iCloud Drive or Google Drive). Choose several at once: a PDF and its .mxl with the same name become one score.",
+      " to add .mxl files and PDFs from this device.",
     ),
   );
+
+  // --- music published from the computer (tools/sync.mjs) ---
+  const syncStatus = h("div", { className: "sync-status", hidden: true });
+  const passwordInput = h("input", {
+    type: "text",
+    className: "search",
+    placeholder: "Library password",
+    autocapitalize: "off",
+    autocomplete: "off",
+    spellcheck: false,
+  });
+  const passwordHint = h("p", { className: "sync-hint" }, "");
+  const passwordForm = h(
+    "form",
+    { className: "sync-form", hidden: true },
+    h("p", { className: "empty-title" }, "Get your music from your computer"),
+    passwordHint,
+    h("div", { className: "group" }, passwordInput, h("button", { className: "primary", type: "submit" }, "Unlock")),
+  );
+  passwordForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!passwordInput.value.trim()) return;
+    setPassword(passwordInput.value.trim());
+    passwordInput.value = "";
+    passwordForm.hidden = true;
+    void sync();
+  });
+
+  async function sync() {
+    const outcome = await syncLibrary((text) => {
+      syncStatus.textContent = text;
+      syncStatus.hidden = false;
+    });
+    syncStatus.hidden = true;
+    passwordForm.hidden = outcome.status !== "needs-password";
+    if (outcome.status === "needs-password") {
+      passwordHint.textContent = outcome.wrong
+        ? "That password didn't work. Check it on your computer (the \"Update iPad music\" window shows it) and try again."
+        : 'Type the library password once. It\'s shown on your computer when you run "Update iPad music".';
+    }
+    if (outcome.status === "done") {
+      const added = outcome.result.added.length + outcome.result.updated.length;
+      if (added) toast(`${added} song${added === 1 ? "" : "s"} added from your computer`);
+    }
+    await refresh();
+  }
+
+  // check again whenever the app comes back on screen
+  const onVisible = () => document.visibilityState === "visible" && void sync();
+  document.addEventListener("visibilitychange", onVisible);
 
   const importButton = h("button", { className: "primary", onclick: () => fileInput.click() }, "Import");
   const root = h(
@@ -42,7 +93,7 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
       themeButton(),
       importButton,
     ),
-    h("main", { className: "library-body" }, grid, empty),
+    h("main", { className: "library-body" }, syncStatus, passwordForm, grid, empty),
     fileInput,
   );
 
@@ -76,7 +127,7 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
   function draw() {
     const shown = scores.filter((s) => !query || s.title.toLowerCase().includes(query));
     grid.replaceChildren(...shown.map(card));
-    empty.hidden = scores.length > 0;
+    empty.hidden = scores.length > 0 || !passwordForm.hidden;
   }
 
   function card(score: ScoreSummary): HTMLElement {
@@ -125,8 +176,13 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
     await refresh();
   }
 
-  void refresh();
-  return { root, dispose() {} };
+  void refresh().then(sync);
+  return {
+    root,
+    dispose() {
+      document.removeEventListener("visibilitychange", onVisible);
+    },
+  };
 }
 
 function showImportResult(r: ImportResult) {
