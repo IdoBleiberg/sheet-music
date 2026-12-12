@@ -37,10 +37,26 @@ Your scores are **never** uploaded. `.gitignore` keeps PDFs, MXL files and `conv
 ## 3. Install on the iPad
 
 1. Open the site in **Safari**. Tap **Share → Add to Home Screen**.
-2. Copy the `converted\` files to the iPad, for example through iCloud Drive, Google Drive, OneDrive or email.
-3. In the app, tap **Import** and select the files. You can select several at once. A PDF and an `.mxl` with the same name become one score.
+2. Open the app and type the **library password** once. Your songs then download by themselves.
 
 After the first visit the app works with no internet connection.
+
+## 4. Adding songs: everything happens on the PC
+
+Download sheet music into `Downloads\MuseScore` as usual. Then either wait (a Windows task named
+"Update iPad music" runs every hour and at sign-in) or double-click **Update iPad music** on the desktop.
+It runs `npm run sync`, which:
+
+1. converts new PDFs with Audiveris (`npm run convert`)
+2. encrypts every song in `converted\` with the library password into `public\library\`
+3. commits and pushes, so GitHub Pages republishes the site
+
+The next time the iPad app opens, it downloads the new songs. Because the website is public, the
+songs are only uploaded encrypted. The password is in `library.key`, which is never uploaded. Delete
+`library.key` and run the sync again to change the password; the iPad then asks for the new one. A song
+deleted on the iPad stays deleted. The hourly task writes its output to `sync.log`.
+
+You can still use **Import** in the app to add `.mxl` or PDF files directly on the iPad.
 
 ## Development
 
