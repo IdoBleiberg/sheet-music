@@ -54,10 +54,10 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
     setPassword(passwordInput.value.trim());
     passwordInput.value = "";
     passwordForm.hidden = true;
-    void sync();
+    void sync(true);
   });
 
-  async function sync() {
+  async function sync(justTyped = false) {
     const outcome = await syncLibrary((text) => {
       syncStatus.textContent = text;
       syncStatus.hidden = false;
@@ -65,9 +65,11 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
     syncStatus.hidden = true;
     passwordForm.hidden = outcome.status !== "needs-password";
     if (outcome.status === "needs-password") {
-      passwordHint.textContent = outcome.wrong
-        ? "That password didn't work. Check it on your computer (the \"Update iPad music\" window shows it) and try again."
-        : 'Type the library password once. It\'s shown on your computer when you run "Update iPad music".';
+      passwordHint.textContent = !outcome.wrong
+        ? 'Type the library password once. It\'s shown on your computer when you run "Update iPad music".'
+        : justTyped
+          ? "That password didn't work. Check it on your computer and try again."
+          : "The library password was changed on your computer. Type the new one.";
     }
     if (outcome.status === "done") {
       const added = outcome.result.added.length + outcome.result.updated.length;
