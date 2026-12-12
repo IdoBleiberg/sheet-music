@@ -178,7 +178,7 @@ export function libraryView(openScore: (id: string) => void): LibraryView {
     await refresh();
   }
 
-  void refresh().then(sync);
+  void refresh().then(() => sync());
   return {
     root,
     dispose() {
